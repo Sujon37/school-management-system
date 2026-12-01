@@ -14,6 +14,7 @@ import (
 	"github.com/Sujon37/school-management-system/internal/database"
 	"github.com/Sujon37/school-management-system/internal/handler"
 	httpx "github.com/Sujon37/school-management-system/internal/router"
+	"github.com/Sujon37/school-management-system/internal/student"
 	"github.com/Sujon37/school-management-system/internal/user"
 )
 
@@ -55,7 +56,11 @@ func run() error {
 	userService := user.NewUserService(userRepo)
 	userHandler := handler.NewUserHandler(userService)
 
-	router := httpx.NewRouter(cfg.JWTSecret, authHandler, userHandler)
+	studentRepo := student.NewStudentRepository(sqlDB)
+	studentService := student.NewStudentService(studentRepo)
+	studentHandler := student.NewStudentHandler(studentService)
+
+	router := httpx.NewRouter(cfg.JWTSecret, authHandler, userHandler, studentHandler)
 
 	server := &http.Server{
 		Addr:    cfg.HTTPServer.Addr,
