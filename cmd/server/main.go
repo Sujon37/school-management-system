@@ -10,6 +10,7 @@ import (
 	"github.com/Sujon37/school-management-system/cmd/seed"
 	"github.com/Sujon37/school-management-system/db"
 	"github.com/Sujon37/school-management-system/internal/auth"
+	"github.com/Sujon37/school-management-system/internal/class"
 	"github.com/Sujon37/school-management-system/internal/config"
 	"github.com/Sujon37/school-management-system/internal/database"
 	"github.com/Sujon37/school-management-system/internal/handler"
@@ -65,7 +66,11 @@ func run() error {
 	teacherService := teacher.NewTeacherService(teacherRepo)
 	teacherHandler := teacher.NewTeacherHandler(teacherService)
 
-	router := httpx.NewRouter(cfg.JWTSecret, authHandler, userHandler, studentHandler, teacherHandler)
+	classRepo := class.NewClassRepository(sqlDB)
+	classService := class.NewClassService(classRepo)
+	classHandler := class.NewClassHandler(classService)
+
+	router := httpx.NewRouter(cfg.JWTSecret, authHandler, userHandler, studentHandler, teacherHandler, classHandler)
 
 	server := &http.Server{
 		Addr:    cfg.HTTPServer.Addr,
