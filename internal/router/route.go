@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/Sujon37/school-management-system/internal/class"
 	"github.com/Sujon37/school-management-system/internal/handler"
 	"github.com/Sujon37/school-management-system/internal/middleware"
 	"github.com/Sujon37/school-management-system/internal/student"
@@ -16,6 +17,7 @@ func NewRouter(
 	userHandler *handler.UserHandler,
 	studentHandler *student.StudentHandler,
 	teacherHandler *teacher.TeacherHandler,
+	classHandler *class.ClassHandler,
 ) http.Handler {
 	mux := http.NewServeMux()
 
@@ -117,6 +119,51 @@ func NewRouter(
 		middleware.Auth(jwtSecret)(
 			middleware.RequireRole("admin")(
 				http.HandlerFunc(teacherHandler.DeleteTeacherHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"POST /api/classes",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(classHandler.CreateClassHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/classes",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(classHandler.GetAllClassesHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/classes/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(classHandler.GetClassByIDHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"PUT /api/classes/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(classHandler.UpdateClassHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"DELETE /api/classes/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(classHandler.DeleteClassHandler),
 			),
 		),
 	)
