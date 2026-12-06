@@ -35,6 +35,7 @@ func (s *StudentService) CreateStudent(ctx context.Context, input CreateStudentI
 		ID:                   uuid.NewString(),
 		UserID:               input.UserID,
 		AdmissionNumber:      input.AdmissionNumber,
+		SectionID:            input.SectionID,
 		DateOfBirth:          input.DateOfBirth,
 		Gender:               input.Gender,
 		Address:              input.Address,
@@ -82,6 +83,7 @@ func (s *StudentService) UpdateStudent(ctx context.Context, id string, input Upd
 	student.Gender = input.Gender
 	student.Address = input.Address
 	student.AdmissionDate = input.AdmissionDate
+	student.SectionID = input.SectionID
 	student.FatherName = input.FatherName
 	student.MotherName = input.MotherName
 	student.GuardianName = input.GuardianName

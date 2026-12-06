@@ -7,7 +7,9 @@ import (
 	"github.com/Sujon37/school-management-system/internal/class"
 	"github.com/Sujon37/school-management-system/internal/handler"
 	"github.com/Sujon37/school-management-system/internal/middleware"
+	"github.com/Sujon37/school-management-system/internal/section"
 	"github.com/Sujon37/school-management-system/internal/student"
+	"github.com/Sujon37/school-management-system/internal/subject"
 	"github.com/Sujon37/school-management-system/internal/teacher"
 )
 
@@ -18,6 +20,8 @@ func NewRouter(
 	studentHandler *student.StudentHandler,
 	teacherHandler *teacher.TeacherHandler,
 	classHandler *class.ClassHandler,
+	sectionHandler *section.SectionHandler,
+	subjectHandler *subject.SubjectHandler,
 ) http.Handler {
 	mux := http.NewServeMux()
 
@@ -164,6 +168,96 @@ func NewRouter(
 		middleware.Auth(jwtSecret)(
 			middleware.RequireRole("admin")(
 				http.HandlerFunc(classHandler.DeleteClassHandler),
+			),
+		),
+	)
+
+		mux.Handle(
+		"POST /api/sections",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(sectionHandler.CreateSectionHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/sections",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(sectionHandler.GetAllSectionsHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/sections/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(sectionHandler.GetSectionByIDHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"PUT /api/sections/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(sectionHandler.UpdateSectionHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"DELETE /api/sections/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(sectionHandler.DeleteSectionHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+	"POST /api/subjects",
+	    middleware.Auth(jwtSecret)(
+		    middleware.RequireRole("admin")(
+			    http.HandlerFunc(subjectHandler.Create),
+		    ),
+	    ),
+    )
+
+	mux.Handle(
+		"GET /api/subjects",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(subjectHandler.GetAll),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/subjects/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(subjectHandler.GetByID),
+			),
+		),
+	)
+
+	mux.Handle(
+		"PUT /api/subjects/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(subjectHandler.Update),
+			),
+		),
+	)
+
+	mux.Handle(
+		"DELETE /api/subjects/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(subjectHandler.Delete),
 			),
 		),
 	)

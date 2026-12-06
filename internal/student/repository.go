@@ -30,9 +30,10 @@ func (r *StudentRepository) Create(ctx context.Context, student *Student) error 
             mother_name,
             guardian_name,
             guardian_phone,
-            guardian_relationship
+            guardian_relationship,
+            section_id
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `
 
 	_, err := r.db.ExecContext(
@@ -50,6 +51,7 @@ func (r *StudentRepository) Create(ctx context.Context, student *Student) error 
 		student.GuardianName,
 		student.GuardianPhone,
 		student.GuardianRelationship,
+		student.SectionID,
 	)
 
 	if err != nil {
@@ -58,6 +60,7 @@ func (r *StudentRepository) Create(ctx context.Context, student *Student) error 
 
 	return nil
 }
+
 func (r *StudentRepository) GetByID(ctx context.Context, id string) (*Student, error) {
 
 	query := `
@@ -74,6 +77,7 @@ func (r *StudentRepository) GetByID(ctx context.Context, id string) (*Student, e
             guardian_name,
             guardian_phone,
             guardian_relationship,
+            section_id,
             created_at,
             updated_at
         FROM students
@@ -97,6 +101,7 @@ func (r *StudentRepository) GetByID(ctx context.Context, id string) (*Student, e
 		&student.GuardianName,
 		&student.GuardianPhone,
 		&student.GuardianRelationship,
+		&student.SectionID,
 		&student.CreatedAt,
 		&student.UpdatedAt,
 	)
@@ -124,6 +129,7 @@ func (r *StudentRepository) GetAll(ctx context.Context) ([]Student, error) {
 			guardian_name,
 			guardian_phone,
 			guardian_relationship,
+			section_id,
 			created_at,
 			updated_at
 		FROM students;
@@ -153,6 +159,7 @@ func (r *StudentRepository) GetAll(ctx context.Context) ([]Student, error) {
 			&student.GuardianName,
 			&student.GuardianPhone,
 			&student.GuardianRelationship,
+			&student.SectionID,
 			&student.CreatedAt,
 			&student.UpdatedAt,
 		)
@@ -171,8 +178,7 @@ func (r *StudentRepository) GetAll(ctx context.Context) ([]Student, error) {
 	return students, nil
 }
 
-
-func (r *StudentRepository) Update (ctx context.Context, student *Student) error {
+func (r *StudentRepository) Update(ctx context.Context, student *Student) error {
 
     query := `
         UPDATE students
@@ -186,6 +192,7 @@ func (r *StudentRepository) Update (ctx context.Context, student *Student) error
             guardian_name = ?,
             guardian_phone = ?,
             guardian_relationship = ?,
+            section_id = ?,
             updated_at = CURRENT_TIMESTAMP
         WHERE id = ?;
     `
@@ -202,6 +209,7 @@ func (r *StudentRepository) Update (ctx context.Context, student *Student) error
         student.GuardianName,
         student.GuardianPhone,
         student.GuardianRelationship,
+        student.SectionID,
         student.ID,
     )
 
@@ -212,7 +220,7 @@ func (r *StudentRepository) Update (ctx context.Context, student *Student) error
     return nil
 }
 
-func (r *StudentRepository) Delete (ctx context.Context, id string) error {
+func (r *StudentRepository) Delete(ctx context.Context, id string) error {
 
     query := `
         DELETE FROM students

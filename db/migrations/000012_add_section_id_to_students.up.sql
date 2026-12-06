@@ -1,0 +1,4 @@
+ALTER TABLE students
+ADD COLUMN section_id TEXT
+REFERENCES sections(id)
+ON DELETE RESTRICT;
