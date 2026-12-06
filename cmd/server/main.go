@@ -17,6 +17,7 @@ import (
 	httpx "github.com/Sujon37/school-management-system/internal/router"
 	"github.com/Sujon37/school-management-system/internal/section"
 	"github.com/Sujon37/school-management-system/internal/student"
+	"github.com/Sujon37/school-management-system/internal/subject"
 	"github.com/Sujon37/school-management-system/internal/teacher"
 	"github.com/Sujon37/school-management-system/internal/user"
 )
@@ -75,7 +76,11 @@ func run() error {
 	sectionService := section.NewSectionService(sectionRepo,classRepo,)
     sectionHandler := section.NewSectionHandler(sectionService)
 
-	router := httpx.NewRouter(cfg.JWTSecret, authHandler, userHandler, studentHandler, teacherHandler, classHandler, sectionHandler)
+	subjectRepo := subject.NewSubjectRepository(sqlDB)
+    subjectService := subject.NewSubjectService(subjectRepo)
+    subjectHandler := subject.NewSubjectHandler(subjectService)
+
+	router := httpx.NewRouter(cfg.JWTSecret, authHandler, userHandler, studentHandler, teacherHandler, classHandler, sectionHandler, subjectHandler)
 
 	server := &http.Server{
 		Addr:    cfg.HTTPServer.Addr,
