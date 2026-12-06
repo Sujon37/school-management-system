@@ -1,9 +1,11 @@
+
 package student
 
 type Student struct {
 	ID              string  `json:"id"`
 	UserID          string  `json:"user_id"`
 	AdmissionNumber string  `json:"admission_number"`
+	SectionID       *string `json:"section_id"`
 	DateOfBirth     *string `json:"date_of_birth"`
 	Gender          *string `json:"gender"`
 	Address         *string `json:"address"`
@@ -22,6 +24,7 @@ type Student struct {
 type CreateStudentInput struct {
 	UserID               string  `json:"user_id"`
 	AdmissionNumber      string  `json:"admission_number"`
+	SectionID            *string `json:"section_id"`
 	DateOfBirth          *string `json:"date_of_birth"`
 	Gender               *string `json:"gender"`
 	Address              *string `json:"address"`
@@ -34,6 +37,7 @@ type CreateStudentInput struct {
 }
 
 type UpdateStudentInput struct {
+	SectionID            *string `json:"section_id"`
 	DateOfBirth          *string `json:"date_of_birth"`
 	Gender               *string `json:"gender"`
 	Address              *string `json:"address"`
