@@ -38,7 +38,7 @@ func NewAttendanceService(
 func (s *AttendanceService) MarkAttendance(
 	ctx context.Context,
 	input MarkAttendanceInput,
-) error {
+) (*Attendance, error) {
 
 	input.StudentID = strings.TrimSpace(input.StudentID)
 	input.ClassID = strings.TrimSpace(input.ClassID)
@@ -47,41 +47,41 @@ func (s *AttendanceService) MarkAttendance(
 	input.AttendanceDate = strings.TrimSpace(input.AttendanceDate)
 
 	if input.StudentID == "" {
-		return errors.New("student ID is required")
+		return nil, errors.New("student ID is required")
 	}
 
 	if input.ClassID == "" {
-		return errors.New("class ID is required")
+		return nil, errors.New("class ID is required")
 	}
 
 	if input.SubjectID == "" {
-		return errors.New("subject ID is required")
+		return nil, errors.New("subject ID is required")
 	}
 
 	if _, err := time.Parse("2006-01-02", input.AttendanceDate); err != nil {
-		return errors.New("invalid date format; use YYYY-MM-DD")
+		return nil, errors.New("invalid date format; use YYYY-MM-DD")
 	}
 
 	if input.Status != "present" && input.Status != "absent" {
-		return errors.New("status must be present or absent")
+		return nil, errors.New("status must be present or absent")
 	}
 
 	// Check student
 	_, err := s.studentRepo.GetByID(ctx, input.StudentID)
 	if err != nil {
-		return errors.New("student not found")
+		return nil, errors.New("student not found")
 	}
 
 	// Check class
 	_, err = s.classRepo.GetByID(ctx, input.ClassID)
 	if err != nil {
-		return errors.New("class not found")
+		return nil, errors.New("class not found")
 	}
 
 	// Check subject
 	_, err = s.subjectRepo.GetByID(ctx, input.SubjectID)
 	if err != nil {
-		return errors.New("subject not found")
+		return nil, errors.New("subject not found")
 	}
 
 	// Check student belongs to the requested class
@@ -91,11 +91,11 @@ func (s *AttendanceService) MarkAttendance(
 		input.ClassID,
 	)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	if !isStudentInClass {
-		return errors.New("student does not belong to this class")
+		return nil, errors.New("student does not belong to this class")
 	}
 
 	// Check subject assignment
@@ -105,11 +105,11 @@ func (s *AttendanceService) MarkAttendance(
 		input.SubjectID,
 	)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	if !isAssigned {
-		return errors.New("subject is not assigned to this class")
+		return nil, errors.New("subject is not assigned to this class")
 	}
 
 	attendance := &Attendance{
@@ -122,7 +122,12 @@ func (s *AttendanceService) MarkAttendance(
 		MarkedBy:       input.MarkedBy,
 	}
 
-	return s.repo.CreateAttendance(ctx, attendance)
+	err = s.repo.CreateAttendance(ctx, attendance)
+	if(err != nil) {
+		return nil, err
+	}
+
+	return attendance, nil
 }
 
 func (s *AttendanceService) GetAttendanceByID(

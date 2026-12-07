@@ -33,7 +33,7 @@ func (h *AttendanceHandler) MarkAttendanceHandler(
 		return
 	}
 
-	err := h.service.MarkAttendance(r.Context(), input)
+	attendance, err := h.service.MarkAttendance(r.Context(), input)
 	if err != nil {
 		response.WriteError(
 			w,
@@ -43,9 +43,7 @@ func (h *AttendanceHandler) MarkAttendanceHandler(
 		return
 	}
 
-	response.WriteJSON(w, http.StatusCreated, map[string]string{
-		"message": "attendance marked successfully",
-	})
+	response.WriteJSON(w, http.StatusCreated, attendance)
 }
 
 func (h *AttendanceHandler) GetAttendanceByIDHandler(
@@ -78,7 +76,7 @@ func (h *AttendanceHandler) GetAttendanceByClassSubjectDateHandler(
 
 	classID := r.URL.Query().Get("class_id")
 	subjectID := r.URL.Query().Get("subject_id")
-	date := r.URL.Query().Get("date")
+	date := r.URL.Query().Get("attendance_date")
 
 	attendances, err := h.service.GetAttendanceByClassSubjectDate(
 		r.Context(),
