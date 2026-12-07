@@ -9,6 +9,7 @@ import (
 	"github.com/Sujon37/school-management-system/internal/class_subject"
 	"github.com/Sujon37/school-management-system/internal/exam"
 	"github.com/Sujon37/school-management-system/internal/handler"
+	"github.com/Sujon37/school-management-system/internal/marks"
 	"github.com/Sujon37/school-management-system/internal/middleware"
 	"github.com/Sujon37/school-management-system/internal/section"
 	"github.com/Sujon37/school-management-system/internal/student"
@@ -28,6 +29,7 @@ func NewRouter(
 	classSubjectHandler *class_subject.ClassSubjectHandler,
 	attendanceHandler *attendance.AttendanceHandler,
 	examHandler *exam.ExamHandler,
+	markHandler *marks.MarkHandler,
 ) http.Handler {
 	mux := http.NewServeMux()
 
@@ -381,6 +383,51 @@ func NewRouter(
 		middleware.Auth(jwtSecret)(
 			middleware.RequireRole("admin")(
 				http.HandlerFunc(examHandler.DeleteExamHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"POST /api/marks",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(markHandler.CreateMarkHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/marks/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(markHandler.GetMarkByIDHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/exams/{examID}/marks",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(markHandler.GetMarksByExamHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"PUT /api/marks/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(markHandler.UpdateMarkHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"DELETE /api/marks/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(markHandler.DeleteMarkHandler),
 			),
 		),
 	)
