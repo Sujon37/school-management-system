@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 
 	"github.com/Sujon37/school-management-system/internal/auth"
 	"github.com/google/uuid"
@@ -11,8 +12,9 @@ import (
 )
 
 func SeedAdmin(ctx context.Context, repo *auth.UserRepository, email string, password string) error {
-	_, err := repo.GetByEmail(ctx, email)
+	email = strings.ToLower(strings.TrimSpace(email))
 
+	_, err := repo.GetByEmail(ctx, email)
 	if err == nil {
 		return nil
 	}
@@ -31,6 +33,7 @@ func SeedAdmin(ctx context.Context, repo *auth.UserRepository, email string, pas
 
 	admin := &auth.User{
 		ID:           uuid.NewString(),
+		Name:         "System Admin",
 		Email:        email,
 		PasswordHash: string(hashedPassword),
 		Role:         "admin",

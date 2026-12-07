@@ -30,3 +30,4 @@ go.work.sum
 # .vscode/
 
 *.db
+project_code*

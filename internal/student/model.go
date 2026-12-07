@@ -1,11 +1,16 @@
-
 package student
 
 type Student struct {
 	ID              string  `json:"id"`
 	UserID          string  `json:"user_id"`
+	Name            string  `json:"name"`
+	Email           string  `json:"email"`
+	IsActive        bool    `json:"is_active"`
 	AdmissionNumber string  `json:"admission_number"`
 	SectionID       *string `json:"section_id"`
+	SectionName     *string `json:"section_name"`
+	ClassID         *string `json:"class_id"`
+	ClassName       *string `json:"class_name"`
 	DateOfBirth     *string `json:"date_of_birth"`
 	Gender          *string `json:"gender"`
 	Address         *string `json:"address"`
