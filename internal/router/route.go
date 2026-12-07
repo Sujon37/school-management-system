@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/Sujon37/school-management-system/internal/attendance"
 	"github.com/Sujon37/school-management-system/internal/class"
 	"github.com/Sujon37/school-management-system/internal/class_subject"
 	"github.com/Sujon37/school-management-system/internal/handler"
@@ -24,6 +25,7 @@ func NewRouter(
 	sectionHandler *section.SectionHandler,
 	subjectHandler *subject.SubjectHandler,
 	classSubjectHandler *class_subject.ClassSubjectHandler,
+	attendanceHandler *attendance.AttendanceHandler,
 ) http.Handler {
 	mux := http.NewServeMux()
 
@@ -296,6 +298,42 @@ func NewRouter(
 		middleware.Auth(jwtSecret)(
 			middleware.RequireRole("admin")(
 				http.HandlerFunc(classSubjectHandler.RemoveSubjectHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"POST /api/attendance",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(attendanceHandler.MarkAttendanceHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/attendance/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(attendanceHandler.GetAttendanceByIDHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/attendance",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(attendanceHandler.GetAttendanceByClassSubjectDateHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"PATCH /api/attendance/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(attendanceHandler.UpdateAttendanceHandler),
 			),
 		),
 	)
