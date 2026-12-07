@@ -39,7 +39,7 @@ func VerifyToken(tokenString string, secret string) (*Claims, error) {
         &Claims{},
         func(token *jwt.Token) (any, error) {
 			if token.Method != jwt.SigningMethodHS256 {
-				return nil, fmt.Errorf("unexpected singing method")
+				return nil, fmt.Errorf("unexpected signing method")
 			}
             return []byte(secret), nil
         },

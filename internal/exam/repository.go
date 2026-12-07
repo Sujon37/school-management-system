@@ -136,6 +136,64 @@ func (r *ExamRepository) GetExamsByClass(
 	return exams, nil
 }
 
+func (r *ExamRepository) GetAllExams(ctx context.Context) ([]Exam, error) {
+	query := `
+		SELECT
+			e.id,
+			e.class_id,
+			c.name,
+			e.subject_id,
+			s.name,
+			s.code,
+			e.name,
+			e.exam_date,
+			e.total_marks,
+			e.created_at,
+			e.updated_at
+		FROM exams e
+		JOIN classes c ON e.class_id = c.id
+		JOIN subjects s ON e.subject_id = s.id
+		ORDER BY e.exam_date DESC, c.numeric_level ASC, s.name ASC
+	`
+
+	rows, err := r.db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	exams := make([]Exam, 0)
+
+	for rows.Next() {
+		var exam Exam
+
+		err := rows.Scan(
+			&exam.ID,
+			&exam.ClassID,
+			&exam.ClassName,
+			&exam.SubjectID,
+			&exam.SubjectName,
+			&exam.SubjectCode,
+			&exam.Name,
+			&exam.ExamDate,
+			&exam.TotalMarks,
+			&exam.CreatedAt,
+			&exam.UpdatedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		exams = append(exams, exam)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return exams, nil
+}
+
 func (r *ExamRepository) UpdateExam(
 	ctx context.Context,
 	id string,
@@ -198,7 +256,6 @@ func (r *ExamRepository) DeleteExam(
 	return nil
 }
 
-
 func (r *ExamRepository) IsSubjectAssignedToClass(
 	ctx context.Context,
 	classID string,
@@ -224,4 +281,3 @@ func (r *ExamRepository) IsSubjectAssignedToClass(
 
 	return exists, err
 }
-

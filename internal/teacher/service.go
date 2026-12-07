@@ -1,24 +1,43 @@
-
 package teacher
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"strings"
 
+	"github.com/Sujon37/school-management-system/internal/auth"
 	"github.com/google/uuid"
 )
 
 type TeacherService struct {
-	repo *TeacherRepository
+	repo     *TeacherRepository
+	userRepo *auth.UserRepository
 }
 
-func NewTeacherService(repo *TeacherRepository) *TeacherService {
+func NewTeacherService(repo *TeacherRepository, userRepo *auth.UserRepository) *TeacherService {
 	return &TeacherService{
-		repo: repo,
+		repo:     repo,
+		userRepo: userRepo,
 	}
 }
 
+func normalizeOptionalString(val *string) *string {
+	if val == nil {
+		return nil
+	}
+	trimmed := strings.TrimSpace(*val)
+	if trimmed == "" {
+		return nil
+	}
+	return &trimmed
+}
+
 func (s *TeacherService) CreateTeacher(ctx context.Context, input CreateTeacherInput) (*Teacher, error) {
+	input.UserID = strings.TrimSpace(input.UserID)
+	input.EmployeeNumber = strings.TrimSpace(input.EmployeeNumber)
+	input.HireDate = strings.TrimSpace(input.HireDate)
+
 	if input.UserID == "" {
 		return nil, errors.New("user_id is required")
 	}
@@ -31,13 +50,25 @@ func (s *TeacherService) CreateTeacher(ctx context.Context, input CreateTeacherI
 		return nil, errors.New("hire_date is required")
 	}
 
+	userData, err := s.userRepo.GetByID(ctx, input.UserID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, errors.New("user not found")
+		}
+		return nil, err
+	}
+
+	if userData.Role != "teacher" {
+		return nil, errors.New("user does not have teacher role")
+	}
+
 	teacher := &Teacher{
 		ID:             uuid.NewString(),
 		UserID:         input.UserID,
 		EmployeeNumber: input.EmployeeNumber,
-		DateOfBirth:    input.DateOfBirth,
-		Gender:         input.Gender,
-		Address:        input.Address,
+		DateOfBirth:    normalizeOptionalString(input.DateOfBirth),
+		Gender:         normalizeOptionalString(input.Gender),
+		Address:        normalizeOptionalString(input.Address),
 		HireDate:       input.HireDate,
 	}
 
@@ -45,15 +76,23 @@ func (s *TeacherService) CreateTeacher(ctx context.Context, input CreateTeacherI
 		return nil, err
 	}
 
-	return teacher, nil
+	return s.repo.GetByID(ctx, teacher.ID)
 }
 
 func (s *TeacherService) GetTeacherByID(ctx context.Context, id string) (*Teacher, error) {
-	if id == "" {
+	if strings.TrimSpace(id) == "" {
 		return nil, errors.New("teacher id is required")
 	}
 
 	return s.repo.GetByID(ctx, id)
+}
+
+func (s *TeacherService) GetTeacherByUserID(ctx context.Context, userID string) (*Teacher, error) {
+	if strings.TrimSpace(userID) == "" {
+		return nil, errors.New("user id is required")
+	}
+
+	return s.repo.GetByUserID(ctx, userID)
 }
 
 func (s *TeacherService) GetAllTeachers(ctx context.Context) ([]Teacher, error) {
@@ -61,7 +100,7 @@ func (s *TeacherService) GetAllTeachers(ctx context.Context) ([]Teacher, error) 
 }
 
 func (s *TeacherService) UpdateTeacher(ctx context.Context, id string, input UpdateTeacherInput) error {
-	if id == "" {
+	if strings.TrimSpace(id) == "" {
 		return errors.New("teacher id is required")
 	}
 
@@ -70,16 +109,19 @@ func (s *TeacherService) UpdateTeacher(ctx context.Context, id string, input Upd
 		return err
 	}
 
-	teacher.DateOfBirth = input.DateOfBirth
-	teacher.Gender = input.Gender
-	teacher.Address = input.Address
-	teacher.HireDate = input.HireDate
+	if strings.TrimSpace(input.HireDate) != "" {
+		teacher.HireDate = strings.TrimSpace(input.HireDate)
+	}
+
+	teacher.DateOfBirth = normalizeOptionalString(input.DateOfBirth)
+	teacher.Gender = normalizeOptionalString(input.Gender)
+	teacher.Address = normalizeOptionalString(input.Address)
 
 	return s.repo.Update(ctx, teacher)
 }
 
 func (s *TeacherService) DeleteTeacher(ctx context.Context, id string) error {
-	if id == "" {
+	if strings.TrimSpace(id) == "" {
 		return errors.New("teacher id is required")
 	}
 

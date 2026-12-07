@@ -1,4 +1,3 @@
-
 package exam
 
 import (
@@ -8,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/Sujon37/school-management-system/internal/class"
 	"github.com/Sujon37/school-management-system/internal/subject"
+	"github.com/google/uuid"
 )
 
 type ExamService struct {
@@ -153,6 +152,10 @@ func (s *ExamService) GetExamsByClass(
 	}
 
 	return s.repo.GetExamsByClass(ctx, classID)
+}
+
+func (s *ExamService) GetAllExams(ctx context.Context) ([]Exam, error) {
+	return s.repo.GetAllExams(ctx)
 }
 
 func (s *ExamService) UpdateExam(

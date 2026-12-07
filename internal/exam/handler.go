@@ -67,6 +67,19 @@ func (h *ExamHandler) GetExamsByClassHandler(
 	response.WriteJSON(w, http.StatusOK, exams)
 }
 
+func (h *ExamHandler) GetAllExamsHandler(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	exams, err := h.service.GetAllExams(r.Context())
+	if err != nil {
+		response.WriteError(w, http.StatusInternalServerError, "failed to retrieve exams")
+		return
+	}
+
+	response.WriteJSON(w, http.StatusOK, exams)
+}
+
 func (h *ExamHandler) UpdateExamHandler(
 	w http.ResponseWriter,
 	r *http.Request,

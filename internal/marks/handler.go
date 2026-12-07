@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/Sujon37/school-management-system/internal/middleware"
 	"github.com/Sujon37/school-management-system/internal/response"
 )
 
@@ -19,17 +20,40 @@ func NewMarkHandler(service *MarkService) *MarkHandler {
 	}
 }
 
-func (h *MarkHandler) CreateMarkHandler(w http.ResponseWriter, r *http.Request) {
-	var input CreateMarkInput
+func writeServiceError(w http.ResponseWriter, err error, fallbackMessage string) {
+	switch {
+	case errors.Is(err, ErrForbidden):
+		response.WriteError(w, http.StatusForbidden, err.Error())
+	case errors.Is(err, ErrMarkNotFound),
+		errors.Is(err, ErrExamNotFound),
+		errors.Is(err, ErrStudentNotFound),
+		errors.Is(err, ErrSectionNotFound):
+		response.WriteError(w, http.StatusNotFound, err.Error())
+	case errors.Is(err, ErrAlreadyExists):
+		response.WriteError(w, http.StatusConflict, err.Error())
+	case errors.Is(err, ErrInvalidInput):
+		response.WriteError(w, http.StatusBadRequest, err.Error())
+	default:
+		response.WriteError(w, http.StatusInternalServerError, fallbackMessage)
+	}
+}
 
+func (h *MarkHandler) CreateMarkHandler(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.GetClaims(r.Context())
+	if !ok {
+		response.WriteError(w, http.StatusUnauthorized, "authentication required")
+		return
+	}
+
+	var input CreateMarkInput
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		response.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
 
-	mark, err := h.service.CreateMark(r.Context(), input)
+	mark, err := h.service.CreateMark(r.Context(), claims.Subject, claims.Role, input)
 	if err != nil {
-		response.WriteError(w, http.StatusBadRequest, err.Error())
+		writeServiceError(w, err, "failed to create mark")
 		return
 	}
 
@@ -37,16 +61,17 @@ func (h *MarkHandler) CreateMarkHandler(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *MarkHandler) GetMarkByIDHandler(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.GetClaims(r.Context())
+	if !ok {
+		response.WriteError(w, http.StatusUnauthorized, "authentication required")
+		return
+	}
+
 	id := strings.TrimSpace(r.PathValue("id"))
 
-	mark, err := h.service.GetMarkByID(r.Context(), id)
+	mark, err := h.service.GetMarkByID(r.Context(), claims.Subject, claims.Role, id)
 	if err != nil {
-		if strings.Contains(err.Error(), "not found") {
-			response.WriteError(w, http.StatusNotFound, err.Error())
-			return
-		}
-
-		response.WriteError(w, http.StatusInternalServerError, err.Error())
+		writeServiceError(w, err, "failed to retrieve mark")
 		return
 	}
 
@@ -54,16 +79,17 @@ func (h *MarkHandler) GetMarkByIDHandler(w http.ResponseWriter, r *http.Request)
 }
 
 func (h *MarkHandler) GetMarksByExamHandler(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.GetClaims(r.Context())
+	if !ok {
+		response.WriteError(w, http.StatusUnauthorized, "authentication required")
+		return
+	}
+
 	examID := strings.TrimSpace(r.PathValue("examID"))
 
-	marks, err := h.service.GetMarksByExam(r.Context(), examID)
+	marks, err := h.service.GetMarksByExam(r.Context(), claims.Subject, claims.Role, examID)
 	if err != nil {
-		if strings.Contains(err.Error(), "not found") {
-			response.WriteError(w, http.StatusNotFound, err.Error())
-			return
-		}
-
-		response.WriteError(w, http.StatusInternalServerError, err.Error())
+		writeServiceError(w, err, "failed to retrieve marks")
 		return
 	}
 
@@ -71,23 +97,22 @@ func (h *MarkHandler) GetMarksByExamHandler(w http.ResponseWriter, r *http.Reque
 }
 
 func (h *MarkHandler) UpdateMarkHandler(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.GetClaims(r.Context())
+	if !ok {
+		response.WriteError(w, http.StatusUnauthorized, "authentication required")
+		return
+	}
+
 	id := strings.TrimSpace(r.PathValue("id"))
 
 	var input UpdateMarkInput
-
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		response.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
 
-	err := h.service.UpdateMark(r.Context(), id, input.MarksObtained)
-	if err != nil {
-		if strings.Contains(err.Error(), "not found") {
-			response.WriteError(w, http.StatusNotFound, err.Error())
-			return
-		}
-
-		response.WriteError(w, http.StatusBadRequest, err.Error())
+	if err := h.service.UpdateMark(r.Context(), claims.Subject, claims.Role, id, input.MarksObtained); err != nil {
+		writeServiceError(w, err, "failed to update mark")
 		return
 	}
 
@@ -99,14 +124,8 @@ func (h *MarkHandler) UpdateMarkHandler(w http.ResponseWriter, r *http.Request) 
 func (h *MarkHandler) DeleteMarkHandler(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimSpace(r.PathValue("id"))
 
-	err := h.service.DeleteMark(r.Context(), id)
-	if err != nil {
-		if strings.Contains(err.Error(), "not found") {
-			response.WriteError(w, http.StatusNotFound, err.Error())
-			return
-		}
-
-		response.WriteError(w, http.StatusInternalServerError, err.Error())
+	if err := h.service.DeleteMark(r.Context(), id); err != nil {
+		writeServiceError(w, err, "failed to delete mark")
 		return
 	}
 
@@ -114,5 +133,3 @@ func (h *MarkHandler) DeleteMarkHandler(w http.ResponseWriter, r *http.Request) 
 		"message": "mark deleted successfully",
 	})
 }
-
-var _ = errors.Is

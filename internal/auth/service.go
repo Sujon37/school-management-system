@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -28,6 +29,7 @@ func (s *AuthService) Login(
 	email string,
 	password string,
 ) (*User, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
 
 	user, err := s.userRepo.GetByEmail(ctx, email)
 	if err != nil {
@@ -46,10 +48,13 @@ func (s *AuthService) Login(
 		[]byte(user.PasswordHash),
 		[]byte(password),
 	)
-
 	if err != nil {
 		return nil, ErrInvalidCredentials
 	}
 
 	return user, nil
+}
+
+func (s *AuthService) GetUserByID(ctx context.Context, id string) (*User, error) {
+	return s.userRepo.GetByID(ctx, id)
 }
