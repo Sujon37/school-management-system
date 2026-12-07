@@ -15,6 +15,7 @@ import (
 	"github.com/Sujon37/school-management-system/internal/class_subject"
 	"github.com/Sujon37/school-management-system/internal/config"
 	"github.com/Sujon37/school-management-system/internal/database"
+	"github.com/Sujon37/school-management-system/internal/exam"
 	"github.com/Sujon37/school-management-system/internal/handler"
 	httpx "github.com/Sujon37/school-management-system/internal/router"
 	"github.com/Sujon37/school-management-system/internal/section"
@@ -90,6 +91,10 @@ func run() error {
 	attendanceService := attendance.NewAttendanceService(attendanceRepo, studentRepo, classRepo, subjectRepo)
 	attendanceHandler := attendance.NewAttendanceHandler(attendanceService)
 
+	examRepo := exam.NewExamRepository(sqlDB)
+    examService := exam.NewExamService(examRepo, classRepo, subjectRepo)
+    examHandler := exam.NewExamHandler(examService)
+
 	router := httpx.NewRouter(cfg.JWTSecret,
 		authHandler,
 		userHandler,
@@ -100,6 +105,7 @@ func run() error {
 		subjectHandler,
 		classSubjectHandler,
 		attendanceHandler,
+		examHandler,
 	)
 
 	server := &http.Server{
