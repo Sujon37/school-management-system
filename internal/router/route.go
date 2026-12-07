@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/Sujon37/school-management-system/internal/class"
+	"github.com/Sujon37/school-management-system/internal/class_subject"
 	"github.com/Sujon37/school-management-system/internal/handler"
 	"github.com/Sujon37/school-management-system/internal/middleware"
 	"github.com/Sujon37/school-management-system/internal/section"
@@ -22,6 +23,7 @@ func NewRouter(
 	classHandler *class.ClassHandler,
 	sectionHandler *section.SectionHandler,
 	subjectHandler *subject.SubjectHandler,
+	classSubjectHandler *class_subject.ClassSubjectHandler,
 ) http.Handler {
 	mux := http.NewServeMux()
 
@@ -172,7 +174,7 @@ func NewRouter(
 		),
 	)
 
-		mux.Handle(
+	mux.Handle(
 		"POST /api/sections",
 		middleware.Auth(jwtSecret)(
 			middleware.RequireRole("admin")(
@@ -218,13 +220,13 @@ func NewRouter(
 	)
 
 	mux.Handle(
-	"POST /api/subjects",
-	    middleware.Auth(jwtSecret)(
-		    middleware.RequireRole("admin")(
-			    http.HandlerFunc(subjectHandler.Create),
-		    ),
-	    ),
-    )
+		"POST /api/subjects",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(subjectHandler.Create),
+			),
+		),
+	)
 
 	mux.Handle(
 		"GET /api/subjects",
@@ -258,6 +260,42 @@ func NewRouter(
 		middleware.Auth(jwtSecret)(
 			middleware.RequireRole("admin")(
 				http.HandlerFunc(subjectHandler.Delete),
+			),
+		),
+	)
+
+	mux.Handle(
+		"POST /api/class-subjects",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(classSubjectHandler.AssignSubjectHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/classes/{id}/subjects",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(classSubjectHandler.GetSubjectsByClassIDHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/subjects/{id}/classes",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(classSubjectHandler.GetClassesBySubjectIDHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"DELETE /api/classes/{classID}/subjects/{subjectID}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(classSubjectHandler.RemoveSubjectHandler),
 			),
 		),
 	)

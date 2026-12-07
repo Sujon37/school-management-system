@@ -11,6 +11,7 @@ import (
 	"github.com/Sujon37/school-management-system/db"
 	"github.com/Sujon37/school-management-system/internal/auth"
 	"github.com/Sujon37/school-management-system/internal/class"
+	"github.com/Sujon37/school-management-system/internal/class_subject"
 	"github.com/Sujon37/school-management-system/internal/config"
 	"github.com/Sujon37/school-management-system/internal/database"
 	"github.com/Sujon37/school-management-system/internal/handler"
@@ -73,20 +74,24 @@ func run() error {
 	classHandler := class.NewClassHandler(classService)
 
 	sectionRepo := section.NewSectionRepository(sqlDB)
-	sectionService := section.NewSectionService(sectionRepo,classRepo,)
-    sectionHandler := section.NewSectionHandler(sectionService)
+	sectionService := section.NewSectionService(sectionRepo, classRepo)
+	sectionHandler := section.NewSectionHandler(sectionService)
 
 	subjectRepo := subject.NewSubjectRepository(sqlDB)
-    subjectService := subject.NewSubjectService(subjectRepo)
-    subjectHandler := subject.NewSubjectHandler(subjectService)
+	subjectService := subject.NewSubjectService(subjectRepo)
+	subjectHandler := subject.NewSubjectHandler(subjectService)
 
-	router := httpx.NewRouter(cfg.JWTSecret, authHandler, userHandler, studentHandler, teacherHandler, classHandler, sectionHandler, subjectHandler)
+	classSubjectRepo := class_subject.NewClassSubjectRepository(sqlDB)
+	classSubjectService := class_subject.NewClassSubjectService(classSubjectRepo, classRepo, subjectRepo)
+	classSubjectHandler := class_subject.NewClassSubjectHandler(classSubjectService)
+
+	router := httpx.NewRouter(cfg.JWTSecret, authHandler, userHandler, studentHandler, teacherHandler, classHandler, sectionHandler, subjectHandler, classSubjectHandler)
 
 	server := &http.Server{
 		Addr:    cfg.HTTPServer.Addr,
 		Handler: router,
 	}
-	
+
 	log.Printf("HTTP server listening on %s", server.Addr)
 
 	if err := server.ListenAndServe(); err != nil &&
