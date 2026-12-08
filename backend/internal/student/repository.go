@@ -238,9 +238,21 @@ func (r *StudentRepository) Update(ctx context.Context, student *Student) error 
 }
 
 func (r *StudentRepository) Delete(ctx context.Context, id string) error {
-	query := `DELETE FROM students WHERE id = ?;`
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
 
-	result, err := r.db.ExecContext(ctx, query, id)
+	if _, err := tx.ExecContext(ctx, `DELETE FROM attendance WHERE student_id = ?;`, id); err != nil {
+		return err
+	}
+
+	if _, err := tx.ExecContext(ctx, `DELETE FROM marks WHERE student_id = ?;`, id); err != nil {
+		return err
+	}
+
+	result, err := tx.ExecContext(ctx, `DELETE FROM students WHERE id = ?;`, id)
 	if err != nil {
 		return err
 	}
@@ -254,5 +266,5 @@ func (r *StudentRepository) Delete(ctx context.Context, id string) error {
 		return sql.ErrNoRows
 	}
 
-	return nil
+	return tx.Commit()
 }

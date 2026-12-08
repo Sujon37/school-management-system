@@ -53,3 +53,4 @@ storage/
 backend_code*
 .DS_Store
 Thumbs.db
+*.txt
