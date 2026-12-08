@@ -31,3 +31,25 @@ go.work.sum
 
 *.db
 project_code*
+
+# Node & Frontend (Vite / React)
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# Nested Env & Secrets (backend/.env ও frontend/.env)
+**/.env
+!.env.example
+
+# SQLite Database & Backend Storage
+storage/
+**/storage/
+*.db
+*.db-shm
+*.db-wal
+
+# Temporary Bundle / OS Files
+backend_code*
+.DS_Store
+Thumbs.db
