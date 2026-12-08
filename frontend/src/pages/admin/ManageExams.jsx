@@ -6,7 +6,7 @@ import { Plus, Trash2 } from 'lucide-react';
 export default function ManageExams() {
   const [exams, setExams] = useState([]);
   const [classes, setClasses] = useState([]);
-  const [subjects, setSubjects] = useState([]);
+  const [assignments, setAssignments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({
@@ -16,14 +16,14 @@ export default function ManageExams() {
 
   const fetchData = async () => {
     try {
-      const [eRes, cRes, sRes] = await Promise.all([
+      const [eRes, cRes, aRes] = await Promise.all([
         api.get('/exams'),
         api.get('/classes'),
-        api.get('/subjects'),
+        api.get('/class-subjects'),
       ]);
       setExams(eRes.data || []);
       setClasses(cRes.data || []);
-      setSubjects(sRes.data || []);
+      setAssignments(aRes.data || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -35,11 +35,15 @@ export default function ManageExams() {
     fetchData();
   }, []);
 
+  const classSubjects = assignments.filter((a) => a.class_id === form.class_id);
+
   const openCreate = () => {
+    const defaultClassId = classes[0]?.id || '';
+    const defaultSubId = assignments.find((a) => a.class_id === defaultClassId)?.subject_id || '';
     setForm({
       name: '',
-      class_id: classes[0]?.id || '',
-      subject_id: subjects[0]?.id || '',
+      class_id: defaultClassId,
+      subject_id: defaultSubId,
       exam_date: new Date().toISOString().split('T')[0],
       total_marks: 100,
     });
@@ -143,21 +147,31 @@ export default function ManageExams() {
               <select
                 required
                 value={form.class_id}
-                onChange={(e) => setForm({ ...form, class_id: e.target.value })}
+                onChange={(e) => {
+                  const cid = e.target.value;
+                  const firstSub = assignments.find((a) => a.class_id === cid)?.subject_id || '';
+                  setForm({ ...form, class_id: cid, subject_id: firstSub });
+                }}
                 className="w-full px-3.5 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
               >
+                <option value="">Select Class</option>
                 {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Subject</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Assigned Subject</label>
               <select
                 required
                 value={form.subject_id}
                 onChange={(e) => setForm({ ...form, subject_id: e.target.value })}
                 className="w-full px-3.5 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
               >
-                {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                <option value="">Select Subject</option>
+                {classSubjects.map((s) => (
+                  <option key={s.subject_id} value={s.subject_id}>
+                    {s.subject_name} ({s.subject_code})
+                  </option>
+                ))}
               </select>
             </div>
           </div>

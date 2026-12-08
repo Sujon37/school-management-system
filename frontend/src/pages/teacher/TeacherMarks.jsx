@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import api from '../../api/axios';
 import { CheckCircle2 } from 'lucide-react';
 
@@ -23,12 +23,13 @@ export default function TeacherMarks() {
 
   const selectedExam = exams.find((e) => e.id === selectedExamId);
 
-  useEffect(() => {
+  const loadExamMarks = useCallback(async () => {
     if (!selectedExam) return;
-    Promise.all([
-      api.get(`/teacher/classes/${selectedExam.class_id}/students`),
-      api.get(`/exams/${selectedExam.id}/marks`).catch(() => ({ data: [] })),
-    ]).then(([stRes, mRes]) => {
+    try {
+      const [stRes, mRes] = await Promise.all([
+        api.get(`/teacher/classes/${selectedExam.class_id}/students`),
+        api.get(`/exams/${selectedExam.id}/marks`).catch(() => ({ data: [] })),
+      ]);
       setStudents(stRes.data || []);
       const vals = {};
       const ids = {};
@@ -38,8 +39,14 @@ export default function TeacherMarks() {
       });
       setMarksMap(vals);
       setExistingMarkIds(ids);
-    });
-  }, [selectedExamId]);
+    } catch (err) {
+      console.error(err);
+    }
+  }, [selectedExam]);
+
+  useEffect(() => {
+    loadExamMarks();
+  }, [loadExamMarks]);
 
   const handleSave = async () => {
     if (!selectedExam) return;
@@ -62,6 +69,7 @@ export default function TeacherMarks() {
           });
         })
       );
+      await loadExamMarks();
       setMessage('Exam marks saved successfully!');
     } catch (err) {
       alert(err.response?.data?.error || 'Failed to save marks');

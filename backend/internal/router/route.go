@@ -382,7 +382,7 @@ func NewRouter(
 	mux.Handle(
 		"POST /api/attendance",
 		middleware.Auth(jwtSecret)(
-			middleware.RequireRole("admin")(
+			middleware.RequireRole("admin", "teacher")(
 				http.HandlerFunc(attendanceHandler.MarkAttendanceHandler),
 			),
 		),
@@ -391,7 +391,7 @@ func NewRouter(
 	mux.Handle(
 		"GET /api/attendance/{id}",
 		middleware.Auth(jwtSecret)(
-			middleware.RequireRole("admin")(
+			middleware.RequireRole("admin", "teacher")(
 				http.HandlerFunc(attendanceHandler.GetAttendanceByIDHandler),
 			),
 		),
@@ -400,7 +400,7 @@ func NewRouter(
 	mux.Handle(
 		"GET /api/attendance",
 		middleware.Auth(jwtSecret)(
-			middleware.RequireRole("admin")(
+			middleware.RequireRole("admin", "teacher")(
 				http.HandlerFunc(attendanceHandler.GetAttendanceByClassSubjectDateHandler),
 			),
 		),
@@ -409,7 +409,7 @@ func NewRouter(
 	mux.Handle(
 		"PATCH /api/attendance/{id}",
 		middleware.Auth(jwtSecret)(
-			middleware.RequireRole("admin")(
+			middleware.RequireRole("admin", "teacher")(
 				http.HandlerFunc(attendanceHandler.UpdateAttendanceHandler),
 			),
 		),
@@ -418,7 +418,7 @@ func NewRouter(
 	mux.Handle(
 		"POST /api/exams",
 		middleware.Auth(jwtSecret)(
-			middleware.RequireRole("admin")(
+			middleware.RequireRole("admin", "teacher")(
 				http.HandlerFunc(examHandler.CreateExamHandler),
 			),
 		),
@@ -427,7 +427,7 @@ func NewRouter(
 	mux.Handle(
 		"GET /api/exams/{id}",
 		middleware.Auth(jwtSecret)(
-			middleware.RequireRole("admin")(
+			middleware.RequireRole("admin", "teacher")(
 				http.HandlerFunc(examHandler.GetExamByIDHandler),
 			),
 		),
@@ -436,7 +436,7 @@ func NewRouter(
 	mux.Handle(
 		"GET /api/classes/{classID}/exams",
 		middleware.Auth(jwtSecret)(
-			middleware.RequireRole("admin")(
+			middleware.RequireRole("admin", "teacher")(
 				http.HandlerFunc(examHandler.GetExamsByClassHandler),
 			),
 		),
@@ -445,7 +445,7 @@ func NewRouter(
 	mux.Handle(
 		"PUT /api/exams/{id}",
 		middleware.Auth(jwtSecret)(
-			middleware.RequireRole("admin")(
+			middleware.RequireRole("admin", "teacher")(
 				http.HandlerFunc(examHandler.UpdateExamHandler),
 			),
 		),
@@ -454,7 +454,7 @@ func NewRouter(
 	mux.Handle(
 		"DELETE /api/exams/{id}",
 		middleware.Auth(jwtSecret)(
-			middleware.RequireRole("admin")(
+			middleware.RequireRole("admin", "teacher")(
 				http.HandlerFunc(examHandler.DeleteExamHandler),
 			),
 		),
@@ -463,7 +463,7 @@ func NewRouter(
 	mux.Handle(
 		"POST /api/marks",
 		middleware.Auth(jwtSecret)(
-			middleware.RequireRole("admin")(
+			middleware.RequireRole("admin", "teacher")(
 				http.HandlerFunc(markHandler.CreateMarkHandler),
 			),
 		),
@@ -472,7 +472,7 @@ func NewRouter(
 	mux.Handle(
 		"GET /api/exams",
 		middleware.Auth(jwtSecret)(
-			middleware.RequireRole("admin")(
+			middleware.RequireRole("admin", "teacher")(
 				http.HandlerFunc(examHandler.GetAllExamsHandler),
 			),
 		),
@@ -481,7 +481,7 @@ func NewRouter(
 	mux.Handle(
 		"GET /api/marks/{id}",
 		middleware.Auth(jwtSecret)(
-			middleware.RequireRole("admin")(
+			middleware.RequireRole("admin", "teacher")(
 				http.HandlerFunc(markHandler.GetMarkByIDHandler),
 			),
 		),
@@ -490,7 +490,7 @@ func NewRouter(
 	mux.Handle(
 		"GET /api/exams/{examID}/marks",
 		middleware.Auth(jwtSecret)(
-			middleware.RequireRole("admin")(
+			middleware.RequireRole("admin", "teacher")(
 				http.HandlerFunc(markHandler.GetMarksByExamHandler),
 			),
 		),
@@ -499,7 +499,7 @@ func NewRouter(
 	mux.Handle(
 		"PUT /api/marks/{id}",
 		middleware.Auth(jwtSecret)(
-			middleware.RequireRole("admin")(
+			middleware.RequireRole("admin", "teacher")(
 				http.HandlerFunc(markHandler.UpdateMarkHandler),
 			),
 		),

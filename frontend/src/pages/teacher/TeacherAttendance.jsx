@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import api from '../../api/axios';
 import { CheckCircle2 } from 'lucide-react';
 
@@ -8,6 +8,7 @@ export default function TeacherAttendance() {
   const [students, setStudents] = useState([]);
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [statuses, setStatuses] = useState({});
+  const [existingIds, setExistingIds] = useState({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -25,20 +26,40 @@ export default function TeacherAttendance() {
 
   const [classId, subjectId] = selectedKey ? selectedKey.split('::') : ['', ''];
 
+  const loadRosterAndAttendance = useCallback(async () => {
+    if (!classId || !subjectId || !date) return;
+    try {
+      const [stRes, attRes] = await Promise.all([
+        api.get(`/teacher/classes/${classId}/students`),
+        api.get('/attendance', {
+          params: { class_id: classId, subject_id: subjectId, attendance_date: date },
+        }).catch(() => ({ data: [] })),
+      ]);
+
+      const stList = stRes.data || [];
+      const attList = attRes.data || [];
+      setStudents(stList);
+
+      const initialStatuses = {};
+      const idsMap = {};
+      stList.forEach((st) => {
+        initialStatuses[st.id] = 'present';
+      });
+      attList.forEach((rec) => {
+        initialStatuses[rec.student_id] = rec.status;
+        idsMap[rec.student_id] = rec.id;
+      });
+
+      setStatuses(initialStatuses);
+      setExistingIds(idsMap);
+    } catch (err) {
+      console.error(err);
+    }
+  }, [classId, subjectId, date]);
+
   useEffect(() => {
-    if (!classId) return;
-    api.get(`/teacher/classes/${classId}/students`)
-      .then((res) => {
-        const stList = res.data || [];
-        setStudents(stList);
-        const initial = {};
-        stList.forEach((st) => {
-          initial[st.id] = 'present';
-        });
-        setStatuses(initial);
-      })
-      .catch((err) => console.error(err));
-  }, [classId]);
+    loadRosterAndAttendance();
+  }, [loadRosterAndAttendance]);
 
   const handleSave = async () => {
     if (!classId || !subjectId) return;
@@ -46,16 +67,22 @@ export default function TeacherAttendance() {
     setMessage('');
     try {
       await Promise.all(
-        students.map((st) =>
-          api.post('/attendance', {
+        students.map((st) => {
+          const status = statuses[st.id] || 'present';
+          const recordId = existingIds[st.id];
+          if (recordId) {
+            return api.patch(`/attendance/${recordId}`, { status });
+          }
+          return api.post('/attendance', {
             student_id: st.id,
             class_id: classId,
             subject_id: subjectId,
             attendance_date: date,
-            status: statuses[st.id] || 'present',
-          })
-        )
+            status,
+          });
+        })
       );
+      await loadRosterAndAttendance();
       setMessage('Attendance saved successfully!');
     } catch (err) {
       alert(err.response?.data?.error || 'Failed to save attendance');
