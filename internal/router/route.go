@@ -7,8 +7,11 @@ import (
 	"github.com/Sujon37/school-management-system/internal/attendance"
 	"github.com/Sujon37/school-management-system/internal/class"
 	"github.com/Sujon37/school-management-system/internal/class_subject"
+	"github.com/Sujon37/school-management-system/internal/exam"
 	"github.com/Sujon37/school-management-system/internal/handler"
+	"github.com/Sujon37/school-management-system/internal/marks"
 	"github.com/Sujon37/school-management-system/internal/middleware"
+	"github.com/Sujon37/school-management-system/internal/portal"
 	"github.com/Sujon37/school-management-system/internal/section"
 	"github.com/Sujon37/school-management-system/internal/student"
 	"github.com/Sujon37/school-management-system/internal/subject"
@@ -26,6 +29,9 @@ func NewRouter(
 	subjectHandler *subject.SubjectHandler,
 	classSubjectHandler *class_subject.ClassSubjectHandler,
 	attendanceHandler *attendance.AttendanceHandler,
+	examHandler *exam.ExamHandler,
+	markHandler *marks.MarkHandler,
+	portalHandler *portal.PortalHandler,
 ) http.Handler {
 	mux := http.NewServeMux()
 
@@ -37,6 +43,59 @@ func NewRouter(
 		middleware.Auth(jwtSecret)(
 			middleware.RequireRole("admin")(
 				http.HandlerFunc(userHandler.CreateUserHandler),
+			),
+		),
+	)
+
+	// profile
+	mux.Handle(
+		"GET /api/student/profile",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("student")(
+				http.HandlerFunc(studentHandler.GetMyProfileHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/teacher/profile",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("teacher")(
+				http.HandlerFunc(teacherHandler.GetMyProfileHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/auth/me",
+		middleware.Auth(jwtSecret)(
+			http.HandlerFunc(authHandler.MeHandler),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/users",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(userHandler.GetAllUsersHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/users/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(userHandler.GetUserByIDHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"PATCH /api/users/{id}/status",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(userHandler.UpdateUserStatusHandler),
 			),
 		),
 	)
@@ -276,6 +335,24 @@ func NewRouter(
 	)
 
 	mux.Handle(
+		"GET /api/class-subjects",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(classSubjectHandler.GetAllAssignmentsHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"PATCH /api/classes/{classID}/subjects/{subjectID}/teacher",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(classSubjectHandler.AssignTeacherHandler),
+			),
+		),
+	)
+
+	mux.Handle(
 		"GET /api/classes/{id}/subjects",
 		middleware.Auth(jwtSecret)(
 			middleware.RequireRole("admin")(
@@ -338,7 +415,196 @@ func NewRouter(
 		),
 	)
 
-	return mux
+	mux.Handle(
+		"POST /api/exams",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(examHandler.CreateExamHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/exams/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(examHandler.GetExamByIDHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/classes/{classID}/exams",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(examHandler.GetExamsByClassHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"PUT /api/exams/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(examHandler.UpdateExamHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"DELETE /api/exams/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(examHandler.DeleteExamHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"POST /api/marks",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(markHandler.CreateMarkHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/exams",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(examHandler.GetAllExamsHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/marks/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(markHandler.GetMarkByIDHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/exams/{examID}/marks",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(markHandler.GetMarksByExamHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"PUT /api/marks/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(markHandler.UpdateMarkHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"DELETE /api/marks/{id}",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(markHandler.DeleteMarkHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/student/subjects",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("student")(
+				http.HandlerFunc(portalHandler.GetStudentSubjectsHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/student/attendance",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("student")(
+				http.HandlerFunc(portalHandler.GetStudentAttendanceHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/student/exams",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("student")(
+				http.HandlerFunc(portalHandler.GetStudentExamsHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/student/marks",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("student")(
+				http.HandlerFunc(portalHandler.GetStudentMarksHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/teacher/assignments",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("teacher")(
+				http.HandlerFunc(portalHandler.GetTeacherAssignmentsHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/teacher/classes/{classID}/students",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("teacher")(
+				http.HandlerFunc(portalHandler.GetTeacherClassStudentsHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/teacher/exams",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("teacher")(
+				http.HandlerFunc(portalHandler.GetTeacherExamsHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/dashboard/admin",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("admin")(
+				http.HandlerFunc(portalHandler.GetAdminDashboardHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/dashboard/teacher",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("teacher")(
+				http.HandlerFunc(portalHandler.GetTeacherDashboardHandler),
+			),
+		),
+	)
+
+	mux.Handle(
+		"GET /api/dashboard/student",
+		middleware.Auth(jwtSecret)(
+			middleware.RequireRole("student")(
+				http.HandlerFunc(portalHandler.GetStudentDashboardHandler),
+			),
+		),
+	)
+
+	return middleware.CORS(mux)
 }
 
 func healthCheck(w http.ResponseWriter, r *http.Request) {

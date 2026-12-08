@@ -89,7 +89,7 @@ func (r *ClassRepository) GetAll(ctx context.Context) ([]Class, error) {
 	}
 	defer rows.Close()
 
-	var classes []Class
+	classes := make([]Class, 0)
 
 	for rows.Next() {
 		var class Class

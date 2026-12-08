@@ -1,4 +1,3 @@
-
 package teacher
 
 import (
@@ -7,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/Sujon37/school-management-system/internal/middleware"
 	"github.com/Sujon37/school-management-system/internal/response"
 )
 
@@ -35,6 +35,27 @@ func (h *TeacherHandler) CreateTeacherHandler(w http.ResponseWriter, r *http.Req
 	}
 
 	response.WriteJSON(w, http.StatusCreated, teacher)
+}
+
+func (h *TeacherHandler) GetMyProfileHandler(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.GetClaims(r.Context())
+	if !ok {
+		response.WriteError(w, http.StatusUnauthorized, "Authentication required")
+		return
+	}
+
+	teacher, err := h.service.GetTeacherByUserID(r.Context(), claims.Subject)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			response.WriteError(w, http.StatusNotFound, "Teacher profile not found")
+			return
+		}
+
+		response.WriteError(w, http.StatusInternalServerError, "Failed to retrieve teacher profile")
+		return
+	}
+
+	response.WriteJSON(w, http.StatusOK, teacher)
 }
 
 func (h *TeacherHandler) GetTeacherByIDHandler(w http.ResponseWriter, r *http.Request) {
@@ -74,8 +95,7 @@ func (h *TeacherHandler) UpdateTeacherHandler(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	err := h.service.UpdateTeacher(r.Context(), id, input)
-	if err != nil {
+	if err := h.service.UpdateTeacher(r.Context(), id, input); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			response.WriteError(w, http.StatusNotFound, "Teacher not found")
 			return
@@ -93,8 +113,7 @@ func (h *TeacherHandler) UpdateTeacherHandler(w http.ResponseWriter, r *http.Req
 func (h *TeacherHandler) DeleteTeacherHandler(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 
-	err := h.service.DeleteTeacher(r.Context(), id)
-	if err != nil {
+	if err := h.service.DeleteTeacher(r.Context(), id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			response.WriteError(w, http.StatusNotFound, "Teacher not found")
 			return

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/Sujon37/school-management-system/cmd/seed"
 	"github.com/Sujon37/school-management-system/db"
@@ -15,7 +16,10 @@ import (
 	"github.com/Sujon37/school-management-system/internal/class_subject"
 	"github.com/Sujon37/school-management-system/internal/config"
 	"github.com/Sujon37/school-management-system/internal/database"
+	"github.com/Sujon37/school-management-system/internal/exam"
 	"github.com/Sujon37/school-management-system/internal/handler"
+	"github.com/Sujon37/school-management-system/internal/marks"
+	"github.com/Sujon37/school-management-system/internal/portal"
 	httpx "github.com/Sujon37/school-management-system/internal/router"
 	"github.com/Sujon37/school-management-system/internal/section"
 	"github.com/Sujon37/school-management-system/internal/student"
@@ -50,10 +54,8 @@ func run() error {
 
 	userRepo := auth.NewUserRepository(sqlDB)
 
-	err = seed.SeedAdmin(ctx, userRepo, cfg.Admin.Email, cfg.Admin.Password)
-
-	if err != nil {
-		return fmt.Errorf("Failed to seed admin: %s", err)
+	if err := seed.SeedAdmin(ctx, userRepo, cfg.Admin.Email, cfg.Admin.Password); err != nil {
+		return fmt.Errorf("failed to seed admin: %w", err)
 	}
 
 	authService := auth.NewAuthService(userRepo)
@@ -63,11 +65,11 @@ func run() error {
 	userHandler := handler.NewUserHandler(userService)
 
 	studentRepo := student.NewStudentRepository(sqlDB)
-	studentService := student.NewStudentService(studentRepo)
+	studentService := student.NewStudentService(studentRepo, userRepo)
 	studentHandler := student.NewStudentHandler(studentService)
 
 	teacherRepo := teacher.NewTeacherRepository(sqlDB)
-	teacherService := teacher.NewTeacherService(teacherRepo)
+	teacherService := teacher.NewTeacherService(teacherRepo, userRepo)
 	teacherHandler := teacher.NewTeacherHandler(teacherService)
 
 	classRepo := class.NewClassRepository(sqlDB)
@@ -83,14 +85,53 @@ func run() error {
 	subjectHandler := subject.NewSubjectHandler(subjectService)
 
 	classSubjectRepo := class_subject.NewClassSubjectRepository(sqlDB)
-	classSubjectService := class_subject.NewClassSubjectService(classSubjectRepo, classRepo, subjectRepo)
+	classSubjectService := class_subject.NewClassSubjectService(
+		classSubjectRepo,
+		classRepo,
+		subjectRepo,
+		teacherRepo,
+	)
 	classSubjectHandler := class_subject.NewClassSubjectHandler(classSubjectService)
 
 	attendanceRepo := attendance.NewAttendanceRepository(sqlDB)
-	attendanceService := attendance.NewAttendanceService(attendanceRepo, studentRepo, classRepo, subjectRepo)
+	attendanceService := attendance.NewAttendanceService(
+		attendanceRepo,
+		studentRepo,
+		classRepo,
+		subjectRepo,
+		teacherRepo,
+		classSubjectRepo,
+	)
 	attendanceHandler := attendance.NewAttendanceHandler(attendanceService)
 
-	router := httpx.NewRouter(cfg.JWTSecret,
+	examRepo := exam.NewExamRepository(sqlDB)
+	examService := exam.NewExamService(examRepo, classRepo, subjectRepo)
+	examHandler := exam.NewExamHandler(examService)
+
+	markRepo := marks.NewMarkRepository(sqlDB)
+	markService := marks.NewMarkService(
+		markRepo,
+		examRepo,
+		studentRepo,
+		sectionRepo,
+		teacherRepo,
+		classSubjectRepo,
+	)
+	markHandler := marks.NewMarkHandler(markService)
+
+	portalRepo := portal.NewPortalRepository(sqlDB)
+	portalService := portal.NewPortalService(
+		portalRepo,
+		studentRepo,
+		teacherRepo,
+		classSubjectRepo,
+		attendanceRepo,
+		markRepo,
+	)
+	portalHandler := portal.NewPortalHandler(portalService)
+
+	router := httpx.NewRouter(
+		cfg.JWTSecret,
 		authHandler,
 		userHandler,
 		studentHandler,
@@ -100,11 +141,18 @@ func run() error {
 		subjectHandler,
 		classSubjectHandler,
 		attendanceHandler,
+		examHandler,
+		markHandler,
+		portalHandler,
 	)
 
+
 	server := &http.Server{
-		Addr:    cfg.HTTPServer.Addr,
-		Handler: router,
+		Addr:         cfg.HTTPServer.Addr,
+		Handler:      router,
+		ReadTimeout:  15 * time.Second,
+		WriteTimeout: 15 * time.Second,
+		IdleTimeout:  60 * time.Second,
 	}
 
 	log.Printf("HTTP server listening on %s", server.Addr)
